@@ -1,0 +1,32 @@
+---
+- name: Automated GitHub Repository Deployment Using Ansible on Linux
+  hosts: webservers
+  collections:
+    - ansible.builtin
+    - ansible.posix
+
+  pre_tasks:
+    - name: Check internet connectivity
+      ansible.builtin.ping:
+      tags: [always]
+
+    - name: Print deployment started message
+      ansible.builtin.debug:
+        msg: "Deployment started on {{ inventory_hostname }}"
+      tags: [always]
+
+  roles:
+    - website
+
+  post_tasks:
+    - name: Confirm files are present
+      ansible.builtin.stat:
+        path: "{{ dest_path }}"
+      register: site_folder
+      tags: [verify]
+
+    - name: Print deployment finished message
+      ansible.builtin.debug:
+        msg: "Deployment done! Files are at {{ dest_path }}"
+      when: site_folder.stat.exists
+      tags: [verify]

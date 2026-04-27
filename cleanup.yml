@@ -1,0 +1,49 @@
+---
+# cleanup.yml
+# Run this to remove the cloned repo from your machine
+# Usage: ansible-playbook -i inventory.ini cleanup.yml --ask-become-pass
+
+- name: Cleanup - Remove Deployed Files
+  hosts: webservers
+  collections:
+    - ansible.builtin
+
+  vars_files:
+    - roles/website/vars/main.yml
+
+  pre_tasks:
+    - name: Print cleanup warning
+      ansible.builtin.debug:
+        msg: "WARNING: This will delete all files at {{ dest_path }}"
+
+  tasks:
+    - name: Check if folder exists before deleting
+      ansible.builtin.stat:
+        path: "{{ dest_path }}"
+      register: folder_exists
+      tags: [cleanup]
+
+    - name: Remove the deployment folder
+      ansible.builtin.file:
+        path: "{{ dest_path }}"
+        state: absent
+      when: folder_exists.stat.exists
+      become: true
+      notify: Print cleanup done
+      tags: [cleanup]
+
+  handlers:
+    - name: Print cleanup done
+      ansible.builtin.debug:
+        msg: "Cleanup complete. Folder {{ dest_path }} has been removed."
+
+  post_tasks:
+    - name: Confirm folder is removed
+      ansible.builtin.stat:
+        path: "{{ dest_path }}"
+      register: check_removed
+
+    - name: Print final status
+      ansible.builtin.debug:
+        msg: "Folder removed successfully!"
+      when: not check_removed.stat.exists

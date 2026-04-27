@@ -1,0 +1,55 @@
+---
+# deploy.yml
+# Run this to clone or update the GitHub repo
+# Usage: ansible-playbook -i inventory.ini deploy.yml --ask-become-pass
+
+- name: Deploy - Clone GitHub Repository
+  hosts: webservers
+  collections:
+    - ansible.builtin
+
+  vars_files:
+    - roles/website/vars/main.yml
+
+  pre_tasks:
+    - name: Check connectivity
+      ansible.builtin.ping:
+
+    - name: Print deploy started
+      ansible.builtin.debug:
+        msg: "Starting deployment of {{ repo_url }}"
+
+  tasks:
+    - name: Ensure destination directory exists
+      ansible.builtin.file:
+        path: "{{ dest_path }}"
+        state: directory
+      tags: [deploy]
+
+    - name: Clone the GitHub repo
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        dest: "{{ dest_path }}"
+        version: main
+        force: yes
+        accept_hostkey: yes
+      notify: Show done message
+      tags: [deploy]
+
+  handlers:
+    - name: Show done message
+      ansible.builtin.debug:
+        msg: "Repo cloned/updated successfully at {{ dest_path }}"
+
+  post_tasks:
+    - name: List cloned files
+      ansible.builtin.find:
+        paths: "{{ dest_path }}"
+        file_type: file
+      register: cloned_files
+      tags: [verify]
+
+    - name: Print number of files cloned
+      ansible.builtin.debug:
+        msg: "Total files cloned: {{ cloned_files.matched }}"
+      tags: [verify]

@@ -1,0 +1,51 @@
+---
+# setup.yml
+# Run this first to install all required packages
+# Usage: ansible-playbook -i inventory.ini setup.yml --ask-become-pass
+
+- name: Setup - Install Required Packages
+  hosts: webservers
+  collections:
+    - ansible.builtin
+
+  pre_tasks:
+    - name: Print setup started message
+      ansible.builtin.debug:
+        msg: "Starting setup on {{ inventory_hostname }}"
+
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+      become: true
+      tags: [setup]
+
+    - name: Install git
+      ansible.builtin.package:
+        name: git
+        state: present
+      become: true
+      tags: [setup]
+
+    - name: Install curl
+      ansible.builtin.package:
+        name: curl
+        state: present
+      become: true
+      tags: [setup]
+
+    - name: Verify git is installed
+      ansible.builtin.command:
+        cmd: git --version
+      register: git_version
+      tags: [setup]
+
+    - name: Print git version
+      ansible.builtin.debug:
+        msg: "Git installed: {{ git_version.stdout }}"
+      tags: [setup]
+
+  post_tasks:
+    - name: Setup complete
+      ansible.builtin.debug:
+        msg: "All packages installed successfully! Now run playbook.yml"

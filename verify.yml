@@ -1,0 +1,54 @@
+---
+# verify.yml
+# Run this to check if deployment was successful
+# Usage: ansible-playbook -i inventory.ini verify.yml
+
+- name: Verify - Check Deployment Status
+  hosts: webservers
+  collections:
+    - ansible.builtin
+
+  vars_files:
+    - roles/website/vars/main.yml
+
+  tasks:
+    - name: Check if destination folder exists
+      ansible.builtin.stat:
+        path: "{{ dest_path }}"
+      register: folder_check
+      tags: [verify]
+
+    - name: Print folder status
+      ansible.builtin.debug:
+        msg: "Folder exists: {{ folder_check.stat.exists }}"
+      tags: [verify]
+
+    - name: Check if any HTML files exist
+      ansible.builtin.find:
+        paths: "{{ dest_path }}"
+        patterns: "*.html"
+      register: html_files
+      tags: [verify]
+
+    - name: Print HTML files found
+      ansible.builtin.debug:
+        msg: "HTML files found: {{ html_files.matched }}"
+      tags: [verify]
+
+    - name: Check if any CSS files exist
+      ansible.builtin.find:
+        paths: "{{ dest_path }}"
+        patterns: "*.css"
+      register: css_files
+      tags: [verify]
+
+    - name: Print CSS files found
+      ansible.builtin.debug:
+        msg: "CSS files found: {{ css_files.matched }}"
+      tags: [verify]
+
+    - name: Final status message
+      ansible.builtin.debug:
+        msg: "Deployment verified successfully!"
+      when: folder_check.stat.exists
+      tags: [verify]
